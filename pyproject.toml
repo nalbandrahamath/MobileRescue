@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mobilerescue"
+version = "1.0.0"
+description = "Diagnose, back up, restore and retrieve data from iOS and Android devices"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+encrypted = ["iphone_backup_decrypt"]
+
+[project.scripts]
+mobilerescue = "mobilerescue.cli:main"
+
+[tool.setuptools]
+packages = ["mobilerescue"]

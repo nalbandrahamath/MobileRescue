@@ -1,0 +1,55 @@
+name: Build installers
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: python -m unittest discover -s tests -v
+
+  macos:
+    needs: test
+    runs-on: macos-14   # Apple Silicon
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: Fetch device tools
+        run: bash packaging/macos/fetch_tools.sh
+      - name: Build DMG
+        run: bash packaging/macos/build_dmg.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MobileRescue-macos
+          path: dist/*.dmg
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+      - name: Collect iOS tools from MSYS2
+        shell: msys2 {0}
+        run: bash packaging/windows/collect_msys2_tools.sh build/ios-tools
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+      - name: Build installer
+        shell: pwsh
+        run: ./packaging/windows/build_windows.ps1 -IosToolsDir build/ios-tools
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MobileRescue-windows
+          path: dist/*-setup.exe
